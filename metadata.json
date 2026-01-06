@@ -1,0 +1,7 @@
+{
+  "name": "SmartHome - AI",
+  "description": "An intelligent home inventory management system with AI-powered OCR, recipe generation, meal planning, and waste analytics.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}

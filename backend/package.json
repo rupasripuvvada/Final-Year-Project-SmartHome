@@ -1,0 +1,17 @@
+{
+  "name": "smarthome-backend",
+  "version": "1.0.0",
+  "description": "SmartHome AI Backend (MySQL + Email)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.0",
+    "express": "^4.19.2",
+    "mysql2": "^3.10.0",
+    "nodemailer": "^7.0.12"
+  }
+}
