@@ -57,12 +57,31 @@ const OCRScanner: React.FC<Props> = ({ onItemsFound, onFoodFound, onAssetFound }
     setPendingAsset(null);
   };
 
-  const commit = () => {
-    if (mode === 'receipt') onItemsFound(pendingInventory);
-    if (mode === 'food' && pendingFood) onFoodFound(pendingFood as any);
-    if (mode === 'warranty' && pendingAsset) onAssetFound(pendingAsset as any);
+  const commit = async () => {
+  try {
+    if (mode === 'receipt' && pendingInventory.length) {
+      await onItemsFound(pendingInventory);
+    }
+
+    if (mode === 'food' && pendingFood) {
+      await onFoodFound({
+        ...pendingFood,
+        identifiedAt: new Date().toISOString()
+      } as any);
+    }
+
+    if (mode === 'warranty' && pendingAsset) {
+      await onAssetFound({
+        ...pendingAsset
+      } as any);
+    }
+
     reset();
-  };
+  } catch (err) {
+    setError("Failed to save data. Please try again.");
+  }
+};
+
 
   if (pendingInventory.length > 0 || pendingFood || pendingAsset) {
     return (

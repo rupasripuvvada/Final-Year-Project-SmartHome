@@ -1,11 +1,5 @@
 /**
  * SmartHome Real MySQL & Email API Bridge
- *
- * SETUP:
- * 1. Start MySQL (XAMPP / WAMP)
- * 2. CREATE DATABASE smarthome_db;
- * 3. npm install express mysql2 cors nodemailer dotenv
- * 4. node server.js
  */
 
 require("dotenv").config();
@@ -16,7 +10,9 @@ const cors = require("cors");
 const nodemailer = require("nodemailer");
 
 const app = express();
-app.use(cors());
+
+// -------------------- MIDDLEWARE --------------------
+app.use(cors({ origin: "http://localhost:3000" }));
 app.use(express.json({ limit: "10mb" }));
 
 // -------------------- DATABASE CONFIG --------------------
@@ -29,16 +25,17 @@ const dbConfig = {
   connectionLimit: 10
 };
 
-let pool;
+let pool = null;
 
 // -------------------- INIT DATABASE --------------------
 async function initDB() {
   try {
     pool = mysql.createPool(dbConfig);
     const conn = await pool.getConnection();
-    console.log("✅ MySQL Connected to smarthome_db");
+    console.log("✅ MySQL Connected to", dbConfig.database);
     conn.release();
   } catch (err) {
+    console.log(err);
     console.error("❌ MySQL Connection Failed:", err.message);
     pool = null;
   }
@@ -73,12 +70,18 @@ app.get("/api/health", async (req, res) => {
 });
 
 // -------------------- SEND EMAIL --------------------
-// -------------------- SEND EMAIL --------------------
 app.post("/api/send-email", async (req, res) => {
   const { to, subject, body } = req.body;
 
   try {
-    if (!process.env.MAIL_PASS) {
+    if (!to || !subject || !body) {
+      return res.status(400).json({
+        success: false,
+        status: "Missing email fields"
+      });
+    }
+
+    if (!process.env.MAIL_USER || !process.env.MAIL_PASS) {
       throw new Error("Email credentials not configured");
     }
 
@@ -86,16 +89,20 @@ app.post("/api/send-email", async (req, res) => {
       from: `"SmartHome AI" <${process.env.MAIL_USER}>`,
       to,
       subject,
-      text: body,
-      html: `<div style="font-family:sans-serif">
-              <h2>SmartHome AI Alert</h2>
-              <p>${body.replace(/\n/g, "<br/>")}</p>
-             </div>`
+      html: `
+        <div style="font-family: Arial, sans-serif">
+          <h2>SmartHome AI Alert</h2>
+          <p>${body.replace(/\n/g, "<br/>")}</p>
+        </div>
+      `
     });
+
+    console.log("📧 Email sent to:", to);
 
     res.json({ success: true, status: "Delivered" });
   } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
+    console.error("❌ Email Error:", err.message);
+    res.status(500).json({ success: false, status: err.message });
   }
 });
 
@@ -185,11 +192,11 @@ app.post("/api/profile", async (req, res) => {
       profile.size,
       profile.preference,
       JSON.stringify(profile.allergies),
-      profile.emailAlerts,
+      profile.emailAlerts ? 1 : 0,
       profile.size,
       profile.preference,
       JSON.stringify(profile.allergies),
-      profile.emailAlerts
+      profile.emailAlerts ? 1 : 0
     ]
   );
 
@@ -250,6 +257,67 @@ app.post("/api/use-ingredients", async (req, res) => {
     res.status(500).json({ error: err.message });
   } finally {
     conn.release();
+  }
+});
+
+
+app.post('/api/food', async (req, res) => {
+  syncTable(
+    'food_monitor',
+    req.body.email,
+    req.body.foods,
+    {
+      id: 'id',
+      name: 'name',
+      ingredients: 'ingredients',
+      freshnessNotes: 'freshness_notes',
+      expiryDate: 'expiry_date',
+      identifiedAt: 'identified_at'
+    },
+    res
+  );
+
+  // 🔔 SEND EMAIL
+  if (req.body.foods?.length) {
+    const items = req.body.foods
+      .map(f => `${f.name} (expires on ${f.expiryDate})`)
+      .join('\n');
+
+    await transporter.sendMail({
+      to: req.body.email,
+      subject: 'SmartHome Food Expiry Alert',
+      text: `The following food items need attention:\n\n${items}`
+    });
+  }
+});
+
+app.post('/api/vault', async (req, res) => {
+  syncTable(
+    'asset_vault',
+    req.body.email,
+    req.body.assets,
+    {
+      id: 'id',
+      productName: 'product_name',
+      brand: 'brand',
+      purchaseDate: 'purchase_date',
+      expiryDate: 'expiry_date',
+      modelNumber: 'model_number'
+    },
+    res
+  );
+
+  // 🔔 SEND WARRANTY EMAIL
+  if (req.body.assets?.length) {
+    const items = req.body.assets
+      .map(a => `${a.productName} (${a.brand}) expires on ${a.expiryDate}`)
+      .join('\n');
+
+    await transporter.sendMail({
+      to: req.body.email,
+      subject: 'SmartHome Warranty Reminder',
+      text: `Warranty items nearing expiry:\n\n${items}`
+    });
   }
 });
 

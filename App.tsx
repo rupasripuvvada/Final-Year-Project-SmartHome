@@ -222,6 +222,54 @@ const App: React.FC = () => {
     }
   }, [inventory, familyProfile.emailAlerts, auth.isAuthenticated, sendAIEmail]);
 
+  // 🔔 FOOD EXPIRY ALERTS
+useEffect(() => {
+  if (!auth.isAuthenticated || !familyProfile.emailAlerts) return;
+
+  const now = new Date();
+  const threshold = new Date();
+  threshold.setDate(now.getDate() + 3);
+
+  const criticalFoods = foodMonitor.filter(f => {
+    const expiry = new Date(f.expiryDate);
+    return expiry <= threshold && !alertedIds.current.has(f.id);
+  });
+
+  if (criticalFoods.length > 0) {
+    criticalFoods.forEach(f => alertedIds.current.add(f.id));
+    sendAIEmail(
+      criticalFoods.map(f => ({
+        name: f.name,
+        expiryDate: f.expiryDate
+      }))
+    );
+  }
+}, [foodMonitor, auth.isAuthenticated, familyProfile.emailAlerts, sendAIEmail]);
+
+// 🔔 WARRANTY EXPIRY ALERTS
+useEffect(() => {
+  if (!auth.isAuthenticated || !familyProfile.emailAlerts) return;
+
+  const now = new Date();
+  const threshold = new Date();
+  threshold.setDate(now.getDate() + 7); // warranty warning earlier
+
+  const criticalAssets = assetVault.filter(a => {
+    const expiry = new Date(a.expiryDate);
+    return expiry <= threshold && !alertedIds.current.has(a.id);
+  });
+
+  if (criticalAssets.length > 0) {
+    criticalAssets.forEach(a => alertedIds.current.add(a.id));
+    sendAIEmail(
+      criticalAssets.map(a => ({
+        name: a.productName,
+        expiryDate: a.expiryDate
+      }))
+    );
+  }
+}, [assetVault, auth.isAuthenticated, familyProfile.emailAlerts, sendAIEmail]);
+
   const handleFixExpiries = async () => {
     if (inventory.length === 0) return;
     showToast("AI analyzing food shelf life...", "mail");
