@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ChefHat, Search, Loader2, Clock, Users, ArrowRight, Plus, CheckCircle2, AlertCircle, ShoppingCart, UtensilsCrossed, Flame, Info, X } from 'lucide-react';
 import { InventoryItem, FamilyProfile, Recipe } from '../types';
-import { generateRecipes, getRecipeForMeal } from '../services/geminiService';
+import { generateRecipes, getRecipeForMeal } from '../services/localAi';
 
 interface Props {
   inventory: InventoryItem[];

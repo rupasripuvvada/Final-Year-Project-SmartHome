@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Calendar as CalendarIcon, Loader2, Sparkles, RefreshCw, X, Clock, ChefHat, CheckCircle2, AlertCircle, UtensilsCrossed, Flame, ShoppingCart, Users, Info, ArrowRight } from 'lucide-react';
 import { InventoryItem, FamilyProfile, MealPlanDay, Recipe } from '../types';
-import { generateMealPlan, getRecipeForMeal } from '../services/geminiService';
+import { generateMealPlan, getRecipeForMeal } from '../services/localAi';
 
 interface Props {
   inventory: InventoryItem[];
@@ -285,3 +285,4 @@ const MealSlot = ({ label, value, icon, onClick }: { label: string, value: strin
 };
 
 export default MealPlanner;
+
